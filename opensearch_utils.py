@@ -49,7 +49,7 @@ def hybrid_query(query_text, model_id, k=10):
 def sparse_query(query_text, sparse_model_id):
     return {"neural_sparse": {"name_class_sparse": {"query_text": query_text, "model_id": sparse_model_id}}}
 
-def hybrid_lex_sparse_query (query_text, sparse_model_id):
+def hybrid_lex_sparse_query(query_text, sparse_model_id):
     return {"hybrid": {"queries": [lexical_query(query_text), sparse_query(query_text, sparse_model_id)]}}
 
 def hybrid_vec_sparse_query(query_text, model_id, sparse_model_id, k=50):
