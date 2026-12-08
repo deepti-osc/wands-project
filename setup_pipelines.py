@@ -1,4 +1,4 @@
-from opensearch_utils import get_client
+from opensearch_utils import get_client, get_model_id, DENSE_MODEL_NAME, SPARSE_MODEL_NAME
 
 def create_hybrid_pipeline(client):
     client.transport.perform_request("PUT", "/_search/pipeline/hybrid-pipeline", body={
@@ -39,10 +39,22 @@ def create_hybrid_explain_pipeline(client):
         "response_processors": [{"hybrid_score_explanation": {}}]
     })
 
+def create_embedding_pipeline(client):
+    client.transport.perform_request("PUT", "/_ingest/pipeline/wands-embedding-pipeline", body={
+        "description": "Dense + sparse embedding of name + class",
+        "processors": [
+            {"text_embedding": {"model_id": get_model_id(client, DENSE_MODEL_NAME),
+                                "field_map": {"name_class_text": "name_class_vector"}}},
+            {"sparse_encoding": {"model_id": get_model_id(client, SPARSE_MODEL_NAME),
+                                 "field_map": {"name_class_text": "name_class_sparse"}}},
+        ],
+    })
+
 def create_all_pipelines(client):
     create_hybrid_pipeline(client)
     create_rrf_pipeline(client)
     create_hybrid_explain_pipeline(client)
+    create_embedding_pipeline(client)
 
 if __name__ == "__main__":
     create_all_pipelines(get_client())
