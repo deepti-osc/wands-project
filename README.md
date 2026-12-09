@@ -1,45 +1,59 @@
 # wands-project
 
-Product search experiments using the [WANDS](https://github.com/wayfair/WANDS) dataset and OpenSearch.
+Exploring product search on the [WANDS](https://github.com/wayfair/WANDS) dataset with OpenSearch: lexical, dense vector, hybrid, sparse, cross-encoder reranking, and LLM as a judge.
 
-## Dataset dependency
+## Dataset
 
-This repo does not include the WANDS dataset (it's a separate ~92MB clone with large CSV files). Fetch it yourself before running anything:
+This repo doesn't include the WANDS dataset (~92 MB). Clone it into a `WANDS/` folder at the project root (already gitignored):
 
 ```
 git clone https://github.com/wayfair/WANDS.git
 ```
-
-Clone it into a `WANDS/` folder at the root of this project (already gitignored here) so the paths in `load_data.py` (e.g. `WANDS/dataset/product.csv`) resolve correctly.
 
 ## Setup
 
 ```
 python -m venv .venv
 source .venv/bin/activate
-pip install pandas opensearch-py fastapi uvicorn
+pip install pandas numpy scipy scikit-learn matplotlib opensearch-py sentence-transformers ollama jupyter
 ```
 
-Start OpenSearch with Docker Compose:
+Start OpenSearch (3.7, single node, 2 GB heap):
 
 ```
 docker compose up -d
 ```
 
-This runs OpenSearch on `localhost:9200`.
-
-## Usage
-
-Load the product data into OpenSearch:
+Then build everything, in this order:
 
 ```
-python load_data.py
+python setup_models.py      # register and deploy the dense, sparse and rerank models
+python setup_pipelines.py   # ingest, hybrid, RRF, explain and rerank pipelines
+python load_data.py         # create the index and load products with embeddings
 ```
 
-Run the search API:
+The LLM judge needs [Ollama](https://ollama.com) running with `qwen3.8:27b` pulled.
 
-```
-uvicorn main:app --reload
-```
+## Experiments
 
-Then query it, e.g. `GET /search?q=chair`.
+| Notebook | What it covers |
+|---|---|
+| `lexical_search.ipynb` | Analyzer, synonyms, multi-field matching and boosting |
+| `vector_search.ipynb` | Dense search with all-MiniLM-L6-v2 |
+| `hybrid_search.ipynb` | Lexical + vector with min_max normalization and RRF |
+| `Reranking_experiment.ipynb` | Cross-encoder reranking (ms-marco-MiniLM-L-12-v2) |
+| `sparse_neural_search.ipynb` | Neural sparse search, alone and combined with lexical and vector |
+| `llms_as_judge.ipynb` | LLM relevance judgments for unjudged results |
+
+## Code
+
+| File | Purpose |
+|---|---|
+| `opensearch_utils.py` | Client, query builders, search |
+| `eval_utils.py` | NDCG, precision, RBO, saving results |
+| `data_loader.py` | Loads WANDS queries, products and labels |
+| `llm_judge.py` | LLM judge prompt and call |
+
+## Labels
+
+`labels_updated_v3.csv` is the label set used for evaluation: the original WANDS human labels plus LLM judgments for results the human labels didn't cover.
