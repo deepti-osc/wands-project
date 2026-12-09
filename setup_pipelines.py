@@ -1,4 +1,5 @@
-from opensearch_utils import get_client, get_model_id, DENSE_MODEL_NAME, SPARSE_MODEL_NAME
+from opensearch_utils import get_client, get_model_id, DENSE_MODEL_NAME, SPARSE_MODEL_NAME, RERANK_MODEL_NAME
+
 
 def create_hybrid_pipeline(client):
     client.transport.perform_request("PUT", "/_search/pipeline/hybrid-pipeline", body={
@@ -50,11 +51,46 @@ def create_embedding_pipeline(client):
         ],
     })
 
+def create_rerank_pipeline(client):
+    client.transport.perform_request("PUT", "/_search/pipeline/rerank-pipeline", body={
+        "description": "Rerank with a cross-encoder",
+        "response_processors": [{
+            "rerank": {
+                "ml_opensearch": {"model_id": get_model_id(client, RERANK_MODEL_NAME)},
+                "context": {"document_fields": ["product_name"]}
+            }
+        }]
+    })
+
+def create_hybrid_rerank_pipeline(client):
+    client.transport.perform_request("PUT", "/_search/pipeline/hybrid-rerank-pipeline", body={
+        "description": "Hybrid normalization, then rerank",
+        "phase_results_processors": [{
+            "normalization-processor": {
+                "normalization": {"technique": "min_max"},
+                "combination": {
+                    "technique": "arithmetic_mean",
+                    "parameters": {"weights": [0.5, 0.5]}
+                }
+            }
+        }],
+        "response_processors": [{
+            "rerank": {
+                "ml_opensearch": {"model_id": get_model_id(client, RERANK_MODEL_NAME)},
+                "context": {"document_fields": ["product_name"]}
+            }
+        }]
+    })
+
+
 def create_all_pipelines(client):
+    create_embedding_pipeline(client)
     create_hybrid_pipeline(client)
     create_rrf_pipeline(client)
     create_hybrid_explain_pipeline(client)
-    create_embedding_pipeline(client)
+    create_rerank_pipeline(client)
+    create_hybrid_rerank_pipeline(client)
+    
 
 if __name__ == "__main__":
     create_all_pipelines(get_client())
