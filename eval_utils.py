@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 from datetime import date
 
-GAIN_MAP = {"Exact": 2.0, "Partial": 1.0, "Irrelevant": 0.0}
+GAIN_MAP = {"Exact": 1.0, "Partial": 0.5, "Irrelevant": 0.0}
 RELEVANT_LABELS = ["Exact", "Partial"]
 
 def ndcg_at_k(hits, q_labels, k=10):
